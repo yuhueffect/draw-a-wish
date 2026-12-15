@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Draw a wish · By Inés Poggio</title>
+<meta name="description" content="Draw a wish in the sky. Blow to send it.">
+<meta property="og:title" content="Draw a wish. Blow to send it.">
+<meta property="og:description" content="An interactive sky by Inés Poggio.">
+<meta name="theme-color" content="#2c4a6e">
+<style>
+ html,body{margin:0;height:100%;overflow:hidden;font-family:"Helvetica Neue",Helvetica,Arial,sans-serif;font-weight:300;-webkit-user-select:none;user-select:none}
+ body{background:linear-gradient(#2c4a6e,#5f86ae 55%,#b9cbd9 88%,#e6dfd8)}
+ canvas{display:block;width:100vw;height:100vh;touch-action:none;cursor:none}
+ #msg{position:fixed;top:32px;left:0;right:0;text-align:center;color:rgba(255,255,255,.75);font-size:11px;letter-spacing:.22em;text-transform:uppercase;pointer-events:none;padding:0 24px;line-height:1.9}
+ #ui{position:fixed;left:50%;bottom:32px;transform:translateX(-50%);display:flex;gap:28px;align-items:center;white-space:nowrap}
+ button{font:inherit;font-size:11px;letter-spacing:.22em;text-transform:uppercase;background:none;border:0;border-bottom:1px solid transparent;padding:6px 0;color:#24405f;cursor:pointer;transition:border-color .3s}
+ button:hover,button:focus-visible{border-bottom-color:#24405f}
+ #meter{width:56px;height:1px;background:rgba(36,64,95,.25)}
+ #bar{height:100%;width:0;background:#24405f}
+ input{-webkit-appearance:none;appearance:none;width:80px;height:1px;background:rgba(36,64,95,.35);cursor:pointer}
+ input::-webkit-slider-thumb{-webkit-appearance:none;width:9px;height:9px;border-radius:50%;background:#24405f}
+ #mic-only{display:none;gap:28px;align-items:center}
+ #line{position:fixed;top:44%;left:0;right:0;text-align:center;padding:0 24px;color:#fff;font:italic 300 clamp(26px,4vw,46px)/1.3 "Cormorant Garamond","Iowan Old Style",Garamond,Georgia,serif;letter-spacing:.02em;pointer-events:none;opacity:1;transition:opacity 1.4s}
+ #line.off{opacity:0}
+ #by{position:fixed;right:32px;bottom:32px;padding:6px 0;color:#24405f;text-decoration:none;font-size:11px;letter-spacing:.22em;text-transform:uppercase;border-bottom:1px solid transparent;transition:border-color .3s}
+ #by:hover,#by:focus-visible{border-bottom-color:#24405f}
+ @media(max-width:900px){#by{right:0;left:0;bottom:8px;width:max-content;margin:auto}#ui{bottom:44px!important}}
+ #msg{top:40px}
+ #ui{bottom:80px!important;gap:20px}
+ #rule{position:fixed;left:32px;right:32px;bottom:58px;height:1px;background:rgba(36,64,95,.22);pointer-events:none}
+ #by{left:0;right:0!important;bottom:20px!important;margin:auto;width:max-content;font-size:10px;letter-spacing:.34em}
+ .ic{width:46px;height:46px;border-radius:50%;border:1px solid rgba(36,64,95,.45);display:grid;place-items:center;padding:0;transition:background .3s,color .3s}
+ .ic:hover,.ic:focus-visible{border-color:#24405f;background:rgba(255,255,255,.45)}
+ .ic.on{background:#24405f;color:#fff}
+ .ic svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.3;stroke-linecap:round;stroke-linejoin:round}
+ #line.top{top:64px;font-size:clamp(22px,2.6vw,30px)}
+ #msg{top:112px}
+ #mic-only{display:none!important}
+ body::before{content:"";position:fixed;inset:0;background:linear-gradient(#050a1a,#0d1a36 55%,#1d2f52 88%,#33406a);opacity:var(--n,0);z-index:-1}
+ body{--ink:#24405f}
+ body.dark{--ink:#dbe6f5}
+ #ui button.ic,#by,#by:hover{color:var(--ink)}
+ #ui .ic,#ui .ic:hover{border-color:var(--ink)}
+ #ui .ic.on{background:var(--ink);color:#fff}
+ body.dark #ui .ic.on{color:#14233f}
+ body.dark #ui .ic:hover:not(.on){background:rgba(255,255,255,.1)}
+ #by:hover{border-bottom-color:var(--ink)}
+ #rule{background:var(--ink);opacity:.22}
+ #mute .x{display:none}#mute.muted .x{display:block}#mute.muted .w{display:none}
+ #daynight{display:flex;align-items:center;gap:10px;color:var(--ink);margin-left:8px}
+ #daynight svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.3;stroke-linecap:round;stroke-linejoin:round}
+ #daynight input{width:76px;background:var(--ink);opacity:.8}
+ #daynight input::-webkit-slider-thumb{background:var(--ink)}
+ @media(max-width:520px){#ui{gap:12px!important}#daynight input{width:56px}}
+ #night{width:66px;height:34px;border-radius:34px;border:1px solid var(--ink);position:relative;padding:0;margin-left:6px;transition:background .5s}
+ #night .knob{position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:var(--ink);display:grid;place-items:center;transition:transform .45s cubic-bezier(.4,0,.2,1),background .45s}
+ #night svg{grid-area:1/1;width:15px;height:15px;fill:none;stroke:#fff;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;transition:opacity .4s}
+ #night .moon{opacity:0;stroke:#14233f}
+ #night[aria-checked="true"]{background:rgba(255,255,255,.12)}
+ #night[aria-checked="true"] .knob{transform:translateX(32px)}
+ #night[aria-checked="true"] .day{opacity:0}
+ #night[aria-checked="true"] .moon{opacity:1}
+ button#night,button#night:hover{color:var(--ink);border-color:rgba(255,255,255,.6)}
+ button#night .knob{background:#fff}
+ button#night .day{stroke:#24405f}
+ button#night{position:fixed;top:24px;left:50%;margin:0 0 0 -33px}
+ #line.top{top:84px}
+ #msg{top:132px}
+ #ui .ic.pulse{animation:pulse 1.6s ease-out infinite;background:rgba(255,255,255,.75);color:#24405f}
+ @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(255,255,255,.75)}100%{box-shadow:0 0 0 18px rgba(255,255,255,0)}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="line">Draw a wish. Blow to send it.</div>
+<div id="msg" aria-live="polite"></div>
+<div id="rule"></div>
+<a id="by" href="https://www.linkedin.com/in/inespoggio/" target="_blank" rel="noopener">By Inés Poggio</a>
+<button id="night" role="switch" aria-checked="false" aria-label="Night mode" title="Day / night">
+  <span class="knob">
+   <svg class="day" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6L7 7M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4"/></svg>
+   <svg class="moon" viewBox="0 0 24 24"><path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z"/></svg>
+  </span></button>
+<div id="ui">
+ <button id="start" class="ic" aria-label="Turn on microphone" title="Microphone"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3M9 21h6"/></svg></button>
+ <div id="mic-only"><div id="meter" title="Microphone level"><div id="bar"></div></div>
+ <input id="sens" type="range" min="0.4" max="1.8" step="0.05" value="1" aria-label="Sensitivity" title="Sensitivity"></div>
+ <button id="clear" class="ic" aria-label="Erase" title="Erase"><svg viewBox="0 0 24 24"><path d="M14.5 4.5l5 5a1.5 1.5 0 0 1 0 2L12 19H8l-3.5-3.5a1.5 1.5 0 0 1 0-2l8-9a1.5 1.5 0 0 1 2 0zM8.5 9.5l6.5 6.5M12 19h8"/></svg></button>
+ 
+ 
+</div>
+<script>
+const cv=document.getElementById('c'),ctx=cv.getContext('2d');
+let W,H,S,puffs=[];
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const gauss=()=>(Math.random()+Math.random()+Math.random()-1.5)/1.5;
+
+// soft, grainy puffs, pre-drawn in several shades
+function sprite(r,g,b){
+  const s=document.createElement('canvas');s.width=s.height=128;const x=s.getContext('2d');
+  for(let i=0;i<38;i++){
+    const px=64+gauss()*40,py=64+gauss()*40,rad=rnd(10,26);
+    const gr=x.createRadialGradient(px,py,0,px,py,rad);
+    gr.addColorStop(0,`rgba(${r},${g},${b},.20)`);gr.addColorStop(1,`rgba(${r},${g},${b},0)`);
+    x.fillStyle=gr;x.beginPath();x.arc(px,py,rad,0,7);x.fill();
+  }
+  return s;
+}
+const shades=[[255,255,255],[246,249,253],[226,235,246],[198,213,232],[172,191,216]].map(c=>[sprite(...c),sprite(...c),sprite(...c)]);
+
+function resize(){
+  const dpr=Math.min(devicePixelRatio||1,2);
+  W=innerWidth;H=innerHeight;cv.width=W*dpr;cv.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);
+  S=Math.min(W,H);
+}
+addEventListener('resize',resize);resize();
+
+function addPuff(x,y,size,shade,delay){
+  puffs.push({hx:x,hy:y,x:x+gauss()*40,y:y+gauss()*40,vx:0,vy:0,size,img:shades[shade][puffs.length%3],
+    rot:rnd(0,7),spin:rnd(-.05,.05),ph:rnd(0,7),light:rnd(.55,1.6),alpha:rnd(.55,.9),born:-delay,life:1,loose:false});
+}
+function inside(x,y,p){
+  let c=false;
+  for(let i=0,j=p.length-1;i<p.length;j=i++)
+    if((p[i].y>y)!==(p[j].y>y)&&x<(p[j].x-p[i].x)*(y-p[i].y)/(p[j].y-p[i].y)+p[i].x)c=!c;
+  return c;
+}
+// turn a drawn line into mist; a closed outline is also filled
+function cloudify(p){
+  const t=S*.034, xs=p.map(q=>q.x), ys=p.map(q=>q.y);
+  const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
+  let len=0;for(let i=1;i<p.length;i++)len+=Math.hypot(p[i].x-p[i-1].x,p[i].y-p[i-1].y);
+  const shadeAt=y=>Math.max(0,Math.min(4,Math.floor((y-y0)/(y1-y0+t)*3.4+rnd(-.8,.8))));
+  const put=(x,y,k)=>addPuff(x,y,t*rnd(1.7,2.9)*k,shadeAt(y),Math.random()*.5);
+  if(len<8){for(let i=0;i<30;i++)put(p[0].x+gauss()*t*1.4,p[0].y+gauss()*t,1);return}
+  const step=Math.max(t*.16,len/900);
+  let carry=0;
+  for(let i=1;i<p.length;i++){
+    const a=p[i-1],b=p[i],d=Math.hypot(b.x-a.x,b.y-a.y);
+    for(;carry<d;carry+=step){const f=carry/d;put(a.x+(b.x-a.x)*f+gauss()*t*.55,a.y+(b.y-a.y)*f+gauss()*t*.55,1)}
+    carry-=d;
+  }
+  const gap=Math.hypot(p[0].x-p[p.length-1].x,p[0].y-p[p.length-1].y);
+  if(gap<Math.max(x1-x0,y1-y0)*.25){
+    const n=Math.min(700,Math.round((x1-x0)*(y1-y0)/(t*t)*1.1));
+    for(let i=0,tries=0;i<n&&tries<n*6;tries++){
+      const x=rnd(x0,x1),y=rnd(y0,y1);if(inside(x,y,p)){put(x,y,1.25);i++}
+    }
+  }
+  if(puffs.length>2600)puffs.splice(0,puffs.length-2600);
+}
+const line=document.getElementById('line');
+let backTimer,stroke=null,space=false,sunDrag=false;
+const sun={x:W*.82,y:H*.2},plane={x:W*.5,y:H*.5,a:-.5,show:false};
+const sunR=()=>S*.045;
+const near=e=>Math.hypot(e.clientX-sun.x,e.clientY-sun.y)<sunR()*1.8;
+function movePlane(e){
+  const dx=e.clientX-plane.x,dy=e.clientY-plane.y;
+  if(Math.hypot(dx,dy)>3){const t=Math.atan2(dy,dx);plane.a+=Math.atan2(Math.sin(t-plane.a),Math.cos(t-plane.a))*.3;plane.x=e.clientX;plane.y=e.clientY}
+  plane.show=true;
+}
+cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);
+  if(near(e)){sunDrag=true;cv.style.cursor='grabbing'}else{if(erasing){puffs=[];erasing=false}stroke=[{x:e.clientX,y:e.clientY}];movePlane(e);clearTimeout(backTimer);line.classList.add('off')}};
+cv.onpointermove=e=>{
+  if(sunDrag){sun.x=e.clientX;sun.y=e.clientY;return}
+  movePlane(e);
+  if(stroke)stroke.push({x:e.clientX,y:e.clientY});
+  else{const over=near(e);cv.style.cursor=over?'grab':'none';plane.show=!over}
+};
+cv.onpointerup=cv.onpointercancel=e=>{if(stroke){cloudify(stroke);blown=0;spot={x:puffs.reduce((a,p)=>a+p.hx,0)/puffs.length,y:puffs.reduce((a,p)=>a+p.hy,0)/puffs.length};line.classList.add('top');if(an){say('Now blow.')}else{say('Turn on your mic to blow.');msg.textContent='';btn.classList.add('pulse')}}stroke=null;sunDrag=false;cv.style.cursor=near(e)?'grab':'none';if(e.pointerType==='touch')plane.show=false};
+cv.onpointerleave=()=>plane.show=false;
+addEventListener('keydown',e=>{if(e.code==='Space'){e.preventDefault();space=true}});
+addEventListener('keyup',e=>{if(e.code==='Space'){e.preventDefault();space=false}});
+addEventListener('blur',()=>space=false);
+document.getElementById('clear').onclick=e=>{erasing=puffs.length>0;e.currentTarget.blur();msg.textContent='';line.classList.remove('top');clearTimeout(backTimer);say(invite)};
+const invite='Draw a wish. Blow to send it.';
+// wishes are remembered in this browser, as fractions of the screen
+const KEY='wish-stars';
+let stars=[];
+try{stars=(JSON.parse(localStorage.getItem(KEY))||[]).map(p=>({fx:p[0],fy:p[1],age:9}))}catch(e){}
+function saveStars(){try{localStorage.setItem(KEY,JSON.stringify(stars.map(p=>[+p.fx.toFixed(4),+p.fy.toFixed(4)])))}catch(e){}}
+function addStar(x,y){
+  stars.push({fx:(x+rnd(-18,18))/W,fy:(y+rnd(-18,18))/H,age:0});
+  if(stars.length>1000)stars.shift();saveStars();
+}
+let night=0,nightGoal=0;
+const nightBtn=document.getElementById('night');
+nightBtn.onclick=()=>{nightGoal=nightGoal?0:1;nightBtn.setAttribute('aria-checked',!!nightGoal);nightBtn.blur()};
+// the sky changes gradually after the switch is tapped
+function turnSky(dt){
+  if(night===nightGoal)return;
+  night=nightGoal?Math.min(1,night+dt/1.2):Math.max(0,night-dt/1.2);
+  document.body.style.setProperty('--n',night);document.body.classList.toggle('dark',night>.45);
+}
+
+
+let blown=0,spot={x:0,y:0},peak=0,erasing=false;
+function say(text){if(stars.length)line.classList.add('top');line.textContent=text;line.classList.remove('off')}
+// the wish has left: "Sent.", then the invitation returns
+function sent(){
+  msg.textContent='';line.classList.remove('top');
+  say('Sent.');
+  backTimer=setTimeout(()=>{line.classList.add('off');backTimer=setTimeout(()=>say(invite),1500)},2800);
+}
+function drawStars(t){
+  const r=Math.max(1.6,S*.0042);
+  for(const p of stars){
+    p.age+=1/60;
+    if(night<.05)continue;
+    const x=p.fx*W,y=p.fy*H;
+    ctx.globalAlpha=night*Math.min(1,p.age/2.5)*(.7+.3*Math.sin(t*1.3+p.fx*90));
+    ctx.fillStyle='rgba(255,240,205,.16)';ctx.beginPath();ctx.arc(x,y,r*3,0,7);ctx.fill();
+    ctx.fillStyle='#fffaf0';ctx.beginPath();ctx.moveTo(x,y-r*1.9);
+    for(const [dx,dy] of [[r*1.4,0],[0,r*1.9],[-r*1.4,0],[0,-r*1.9]])ctx.quadraticCurveTo(x,y,x+dx,y+dy);
+    ctx.fill();
+  }
+  ctx.globalAlpha=1;
+}
+function drawSun(){
+  const r=sunR(),x=sun.x,y=sun.y,mix=(a,b)=>a.map((v,i)=>Math.round(v+(b[i]-v)*night)).join(',');
+  const g=ctx.createRadialGradient(x,y,0,x,y,r*(sunDrag?6:4.5));
+  g.addColorStop(0,`rgba(${mix([255,244,214],[200,215,255])},${.9-.6*night})`);
+  g.addColorStop(.2,`rgba(${mix([255,226,170],[170,190,240])},${.35-.22*night})`);
+  g.addColorStop(1,'rgba(200,200,220,0)');
+  ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  ctx.globalAlpha=1-night;ctx.fillStyle='#fff3d6';ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill();
+  ctx.globalAlpha=night;ctx.fillStyle='#eef2fb';ctx.beginPath();
+  ctx.arc(x,y,r,-Math.PI/2,Math.PI/2);ctx.ellipse(x,y,r*.4,r,0,Math.PI/2,-Math.PI/2,true);ctx.fill();
+  ctx.globalAlpha=1;
+}
+// a small plane seen from above, nose pointing right
+const shape=new Path2D('M20 0C20-1.6 17-2.4 14-2.4L5-2.4L-4-19L-8-19L-4-2.4L-12-2L-16-8L-19-8L-17 0L-19 8L-16 8L-12 2L-4 2.4L-8 19L-4 19L5 2.4L14 2.4C17 2.4 20 1.6 20 0Z');
+function drawPlane(){
+  if(!plane.show)return;
+  ctx.save();ctx.translate(plane.x,plane.y);ctx.rotate(plane.a);
+  ctx.shadowColor='rgba(15,35,60,.35)';ctx.shadowBlur=10;ctx.shadowOffsetY=5;
+  ctx.fillStyle='#fff';ctx.fill(shape);ctx.restore();
+}
+
+
+
+// ---- microphone ----
+let since=0,an,buf,floor=null,cal=[],calStart=0,heard=false,micName='';
+const msg=document.getElementById('msg'),btn=document.getElementById('start');
+btn.onclick=async()=>{
+  btn.blur();if(an)return;
+  btn.classList.remove('pulse');if(puffs.length)line.classList.add('off');
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){msg.textContent='This window cannot use a microphone. Download the file and open it in Chrome.';return}
+  msg.textContent='Waiting for permission: click Allow';
+  try{
+    const ac=new (window.AudioContext||window.webkitAudioContext)();
+    const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+    await ac.resume();
+    micName=stream.getAudioTracks()[0].label||'your microphone';
+    an=ac.createAnalyser();an.fftSize=2048;
+    const low=ac.createBiquadFilter();low.type='lowpass';low.frequency.value=500;
+    ac.createMediaStreamSource(stream).connect(low);low.connect(an);
+    buf=new Float32Array(an.fftSize);
+    calStart=performance.now();cal=[];floor=null;heard=false;btn.classList.add('on');document.getElementById('mic-only').style.display='flex';msg.textContent='Stay quiet for a second';
+  }catch(e){msg.textContent='Microphone blocked or not found ('+e.name+'). Open the downloaded file in Chrome and click Allow.';}
+};
+// loudness of what the mic hears, in decibels
+function level(){
+  an.getFloatTimeDomainData(buf);
+  let s=0;for(const v of buf)s+=v*v;
+  return 20*Math.log10(Math.sqrt(s/buf.length)+1e-7);
+}
+function listen(now){
+  if(!an)return 0;
+  const db=level();if(db>-120)heard=true;
+  if(floor===null){
+    if(now-calStart>300)cal.push(db);
+    if(now-calStart>1500){
+      cal.sort((a,b)=>a-b);floor=Math.max(-75,cal[Math.floor(cal.length*.8)]||-60);
+      if(heard&&puffs.length)say('Now blow.');
+      msg.textContent=heard?'':'No sound arriving from '+micName+'. Check it is not muted.';
+    }
+    return 0;
+  }
+  const sens=+document.getElementById('sens').value;
+  // must be clearly louder than the room, and last a moment
+  const threshold=Math.max(floor+20,-32)-(sens-1)*18;
+  if(db<threshold){since=0;return 0}
+  since=since||now;
+  return now-since<220?0:Math.min(1,.2+(db-threshold)/18);
+}
+// ---- animation ----
+let wind=0,last=performance.now();
+const bar=document.getElementById('bar');
+function frame(now){
+  const dt=Math.min((now-last)/1000,.033);last=now;const t=now/1000;
+  turnSky(dt);
+  const target=Math.max(listen(now),space?.7:0);
+  wind+=(target-wind)*Math.min(1,dt*(target>wind?14:4));
+  bar.style.width=wind*100+'%';
+  if(wind>.15&&puffs.length)blown+=dt;
+  ctx.clearRect(0,0,W,H);
+  drawStars(t);
+  drawSun();
+  for(const p of puffs){
+    p.born+=dt;if(p.born<0)continue;
+    if(sunDrag){
+      const dx=p.x-sun.x,dy=p.y-sun.y,d=Math.hypot(dx,dy)||1,R=S*.24;
+      if(d<R){const f=(1-d/R)*S*9*p.light*dt;p.vx+=(dx/d-dy/d*.4)*f;p.vy+=(dy/d+dx/d*.4)*f}
+    }
+    if(wind>.15){p.loose=true;
+      p.vy-=wind*p.light*S*.68*dt;
+      p.vx+=(Math.sin(p.hy*.02+t*2.5+p.ph)*.35+(p.hx-W/2)/W*.5)*wind*p.light*S*.7*dt;
+    }
+    if(erasing){p.loose=true;p.vy-=S*.09*p.light*dt;p.life-=dt*.6*p.light}
+    if(p.loose){
+      // once stirred, mist keeps thinning, faster while you blow
+      p.life-=dt*(.015+wind*1.15*p.light+(blown>.4?.65:0)+(puffs.length<peak*.12?.7:0));
+      p.vx+=Math.sin(p.y*.015+t+p.ph)*S*.03*dt;
+      const drag=Math.exp(-1.1*dt);p.vx*=drag;p.vy*=drag;
+    }else{
+      p.vx+=(p.hx+Math.sin(t*.35+p.ph)*4-p.x)*5*dt;p.vy+=(p.hy+Math.cos(t*.3+p.ph)*3-p.y)*5*dt;
+      const drag=Math.exp(-3.5*dt);p.vx*=drag;p.vy*=drag;
+    }
+    p.x+=p.vx*dt;p.y+=p.vy*dt;p.rot+=p.spin*dt;
+    if(p.life<=0)continue;
+    const away=p.loose?0:Math.min(1.2,Math.hypot(p.x-p.hx,p.y-p.hy)/(S*.2));
+    const size=p.size*(1+(1-p.life)*2.2+away*.8);
+    ctx.globalAlpha=p.alpha*Math.pow(p.life,1.5)*Math.min(1,p.born/.8)/(1+away*.8)*(1-.28*night);
+    ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.rot);
+    ctx.drawImage(p.img,-size/2,-size/2,size,size);ctx.restore();
+  }
+  const had=puffs.length,old=puffs;
+  peak=had?Math.max(peak,had):0;
+  puffs=puffs.filter(p=>p.life>0);
+  if(erasing&&!puffs.length){erasing=false;if(!stroke)say(invite)}
+  else if(had&&!puffs.length&&!stroke){
+    addStar(spot.x,spot.y);blown=0;sent();
+  }
+  ctx.globalAlpha=1;
+  if(stroke){
+    ctx.strokeStyle='rgba(255,255,255,.55)';ctx.lineWidth=3;ctx.lineCap=ctx.lineJoin='round';
+    ctx.beginPath();ctx.moveTo(stroke[0].x,stroke[0].y);for(const q of stroke)ctx.lineTo(q.x,q.y);ctx.stroke();
+  }
+  drawPlane();
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
