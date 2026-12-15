@@ -67,6 +67,7 @@
  button#night{position:fixed;top:24px;left:50%;margin:0 0 0 -33px}
  #line.top{top:84px}
  #msg{top:132px}
+ #ui .ic.on{background:var(--ink);color:#fff}
  #ui .ic.pulse{animation:pulse 1.6s ease-out infinite;background:rgba(255,255,255,.75);color:#24405f}
  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(255,255,255,.75)}100%{box-shadow:0 0 0 18px rgba(255,255,255,0)}}
 </style>
@@ -86,7 +87,7 @@
  <button id="start" class="ic" aria-label="Turn on microphone" title="Microphone"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3M9 21h6"/></svg></button>
  <div id="mic-only"><div id="meter" title="Microphone level"><div id="bar"></div></div>
  <input id="sens" type="range" min="0.4" max="1.8" step="0.05" value="1" aria-label="Sensitivity" title="Sensitivity"></div>
- <button id="clear" class="ic" aria-label="Erase" title="Erase"><svg viewBox="0 0 24 24"><path d="M14.5 4.5l5 5a1.5 1.5 0 0 1 0 2L12 19H8l-3.5-3.5a1.5 1.5 0 0 1 0-2l8-9a1.5 1.5 0 0 1 2 0zM8.5 9.5l6.5 6.5M12 19h8"/></svg></button>
+ <button id="wind" class="ic" aria-label="Blow" title="Blow"><svg viewBox="0 0 24 24"><g transform="rotate(-90 12 12)"><path d="M17.7 7.7a2.5 2.5 0 1 1 1.8 4.3H2M9.6 4.6A2 2 0 1 1 11 8H2M12.6 19.4A2 2 0 1 0 14 16H2"/></g></svg></button>
  
  
 </div>
@@ -168,12 +169,16 @@ cv.onpointermove=e=>{
   if(stroke)stroke.push({x:e.clientX,y:e.clientY});
   else{const over=near(e);cv.style.cursor=over?'grab':'none';plane.show=!over}
 };
-cv.onpointerup=cv.onpointercancel=e=>{if(stroke){cloudify(stroke);blown=0;spot={x:puffs.reduce((a,p)=>a+p.hx,0)/puffs.length,y:puffs.reduce((a,p)=>a+p.hy,0)/puffs.length};line.classList.add('top');if(an){say('Now blow.')}else{say('Turn on your mic to blow.');msg.textContent='';btn.classList.add('pulse')}}stroke=null;sunDrag=false;cv.style.cursor=near(e)?'grab':'none';if(e.pointerType==='touch')plane.show=false};
+cv.onpointerup=cv.onpointercancel=e=>{if(stroke){cloudify(stroke);blown=0;spot={x:puffs.reduce((a,p)=>a+p.hx,0)/puffs.length,y:puffs.reduce((a,p)=>a+p.hy,0)/puffs.length};line.classList.add('top');say('Now blow.');msg.textContent='';if(!an)windBtn.classList.add('pulse')}stroke=null;sunDrag=false;cv.style.cursor=near(e)?'grab':'none';if(e.pointerType==='touch')plane.show=false};
 cv.onpointerleave=()=>plane.show=false;
 addEventListener('keydown',e=>{if(e.code==='Space'){e.preventDefault();space=true}});
 addEventListener('keyup',e=>{if(e.code==='Space'){e.preventDefault();space=false}});
 addEventListener('blur',()=>space=false);
-document.getElementById('clear').onclick=e=>{erasing=puffs.length>0;e.currentTarget.blur();msg.textContent='';line.classList.remove('top');clearTimeout(backTimer);say(invite)};
+const windBtn=document.getElementById('wind');
+let holdWind=false,gustUntil=0,downAt=0;
+windBtn.onpointerdown=e=>{e.preventDefault();holdWind=true;downAt=performance.now();windBtn.classList.remove('pulse');windBtn.classList.add('on');try{windBtn.setPointerCapture(e.pointerId)}catch(_){}};
+windBtn.onpointerup=windBtn.onpointercancel=()=>{if(!holdWind)return;holdWind=false;windBtn.classList.remove('on');windBtn.blur();if(performance.now()-downAt<350)gustUntil=performance.now()+2600};
+windBtn.oncontextmenu=e=>e.preventDefault();
 const invite='Draw a wish. Blow to send it.';
 // wishes are remembered in this browser, as fractions of the screen
 const KEY='wish-stars';
@@ -245,7 +250,7 @@ let since=0,an,buf,floor=null,cal=[],calStart=0,heard=false,micName='';
 const msg=document.getElementById('msg'),btn=document.getElementById('start');
 btn.onclick=async()=>{
   btn.blur();if(an)return;
-  btn.classList.remove('pulse');if(puffs.length)line.classList.add('off');
+  windBtn.classList.remove('pulse');
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){msg.textContent='This window cannot use a microphone. Download the file and open it in Chrome.';return}
   msg.textContent='Waiting for permission: click Allow';
   try{
@@ -291,7 +296,7 @@ const bar=document.getElementById('bar');
 function frame(now){
   const dt=Math.min((now-last)/1000,.033);last=now;const t=now/1000;
   turnSky(dt);
-  const target=Math.max(listen(now),space?.7:0);
+  const target=Math.max(listen(now),(space||holdWind||now<gustUntil)?.75:0);
   wind+=(target-wind)*Math.min(1,dt*(target>wind?14:4));
   bar.style.width=wind*100+'%';
   if(wind>.15&&puffs.length)blown+=dt;

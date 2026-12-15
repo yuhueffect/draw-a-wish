@@ -9,7 +9,7 @@ By [Inés Poggio](https://www.linkedin.com/in/inespoggio/)
 ## How it works
 
 - Draw with your finger or mouse: the line turns into a cloud.
-- Turn on the microphone and blow to dissolve it.
+- Tap or hold the wind button to blow it away (or turn on the microphone and blow for real).
 - Drag the sun (or moon) through the cloud to push it around.
 - Use the switch at the top to change between day and night.
 
